@@ -1,11 +1,11 @@
+use crate::ipc;
 use crate::scheduler::seed_jobs;
 use crate::service::Service;
-use crate::ipc;
 use relay_core::error::Result;
 use relay_core::{Config, Paths};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::signal::unix::{signal, SignalKind};
+use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::Notify;
 
 pub async fn run(config: Config, paths: Paths) -> Result<()> {

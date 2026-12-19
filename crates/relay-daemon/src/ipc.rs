@@ -1,7 +1,7 @@
 use crate::service::Service;
 use relay_core::error::Result;
 use relay_core::{Paths, RitlayError};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::Arc;

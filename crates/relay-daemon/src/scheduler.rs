@@ -1,8 +1,8 @@
 use crate::service::Service;
-use crate::sync::{conflict_label, job_account_id, job_repository_id, SyncReport};
+use crate::sync::{SyncReport, conflict_label, job_account_id, job_repository_id};
 use relay_core::config::parse_duration_secs;
 use relay_core::error::Result;
-use relay_core::{now_unix, Job, JobKind, JobStatus, Repository, RitlayError, SyncMode};
+use relay_core::{Job, JobKind, JobStatus, Repository, RitlayError, SyncMode, now_unix};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Semaphore;
@@ -67,8 +67,7 @@ impl Service {
         self.store
             .record_event("sync_error", Some(&repo.id), &payload)?;
         if offline {
-            self.store
-                .record_sync_run(&repo.id, status, &detail)?;
+            self.store.record_sync_run(&repo.id, status, &detail)?;
         }
         Ok(())
     }
@@ -130,15 +129,15 @@ impl Service {
         self.forget_report(&repo.id);
 
         let mut job_id = self.find_active_sync_job(&repo.id)?.map(|job| job.id);
-        if job_id.is_none() && !self.store.has_active_job(JobKind::Sync, Some(&repo.id), None)? {
+        if job_id.is_none()
+            && !self
+                .store
+                .has_active_job(JobKind::Sync, Some(&repo.id), None)?
+        {
             let payload = serde_json::json!({"repository_id": repo.id}).to_string();
-            let job = self.store.enqueue_job(
-                JobKind::Sync,
-                Some(&repo.id),
-                None,
-                &payload,
-                0,
-            )?;
+            let job = self
+                .store
+                .enqueue_job(JobKind::Sync, Some(&repo.id), None, &payload, 0)?;
             job_id = Some(job.id);
         }
         if job_id.is_none() {
@@ -189,10 +188,7 @@ impl Service {
                         }));
                     }
                     JobStatus::Cancelled => {
-                        return Err(RitlayError::Git(format!(
-                            "sync job {} cancelled",
-                            job.id
-                        )));
+                        return Err(RitlayError::Git(format!("sync job {} cancelled", job.id)));
                     }
                     _ => {}
                 }
@@ -213,15 +209,11 @@ impl Service {
     }
 
     fn find_active_sync_job(&self, repo_id: &str) -> Result<Option<Job>> {
-        Ok(self
-            .store
-            .list_jobs(500)?
-            .into_iter()
-            .find(|job| {
-                job.kind == JobKind::Sync
-                    && job.repository_id.as_deref() == Some(repo_id)
-                    && matches!(job.status, JobStatus::Queued | JobStatus::Running)
-            }))
+        Ok(self.store.list_jobs(500)?.into_iter().find(|job| {
+            job.kind == JobKind::Sync
+                && job.repository_id.as_deref() == Some(repo_id)
+                && matches!(job.status, JobStatus::Queued | JobStatus::Running)
+        }))
     }
 
     fn report_from_state(&self, repo_id: &str, job: &Job) -> Result<SyncReport> {
@@ -281,13 +273,9 @@ pub fn seed_jobs(service: &Service) -> Result<()> {
         };
         if due {
             let payload = serde_json::json!({"account_id": account.id}).to_string();
-            service.store.enqueue_job(
-                JobKind::Discover,
-                None,
-                Some(&account.id),
-                &payload,
-                10,
-            )?;
+            service
+                .store
+                .enqueue_job(JobKind::Discover, None, Some(&account.id), &payload, 10)?;
         }
     }
     for repo in service.store.list_repositories()? {
@@ -326,13 +314,11 @@ pub fn sync_interval_secs(config: &relay_core::Config, repo: &Repository, now: i
     }
     let scheduler = &config.scheduler;
     let (configured, default_secs) = match repo.last_sync_at {
-        Some(last) if now.saturating_sub(last) <= 86_400 => {
-            (&scheduler.active_interval, 300)
-        }
-        Some(last) if now.saturating_sub(last) <= 7 * 86_400 => {
-            (&scheduler.normal_interval, 1800)
-        }
+        Some(last) if now.saturating_sub(last) <= 86_400 => (&scheduler.active_interval, 300),
+        Some(last) if now.saturating_sub(last) <= 7 * 86_400 => (&scheduler.normal_interval, 1800),
         _ => (&scheduler.inactive_interval, 21_600),
     };
-    parse_duration_secs(configured).unwrap_or(default_secs).max(1)
+    parse_duration_secs(configured)
+        .unwrap_or(default_secs)
+        .max(1)
 }

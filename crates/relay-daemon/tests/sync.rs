@@ -44,7 +44,13 @@ fn git(cwd: Option<&Path>, args: &[&str]) -> String {
 
 fn remote_oid(bare: &Path, refspec: &str) -> Option<String> {
     let output = Command::new("git")
-        .args(["-C", bare.to_str().unwrap(), "rev-parse", "--verify", refspec])
+        .args([
+            "-C",
+            bare.to_str().unwrap(),
+            "rev-parse",
+            "--verify",
+            refspec,
+        ])
         .output()
         .expect("run git rev-parse");
     if output.status.success() {
@@ -66,10 +72,7 @@ impl Fixture {
         let right_work = root.join("work-right");
         for bare in [&left_bare, &right_bare] {
             git(None, &["init", "--bare", "-q", bare.to_str().unwrap()]);
-            git(
-                Some(bare),
-                &["symbolic-ref", "HEAD", "refs/heads/main"],
-            );
+            git(Some(bare), &["symbolic-ref", "HEAD", "refs/heads/main"]);
         }
         git(
             None,
@@ -201,13 +204,16 @@ impl Fixture {
         git(Some(work), &["push", "-q", "origin", "main"]);
         git(Some(work), &["rev-parse", "HEAD"])
     }
-
 }
 
 #[tokio::test]
 async fn equal_refs_skip() {
     let fx = Fixture::new(Visibility::Public);
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "synced");
     assert!(report.pushed.is_empty());
     assert!(report.conflicts.is_empty());
@@ -227,14 +233,21 @@ async fn equal_refs_skip() {
         )
         .unwrap()
         .expect("snapshot");
-    assert_eq!(snapshot.last_synced_oid, remote_oid(&fx.left_bare, "refs/heads/main"));
+    assert_eq!(
+        snapshot.last_synced_oid,
+        remote_oid(&fx.left_bare, "refs/heads/main")
+    );
 }
 
 #[tokio::test]
 async fn left_ahead_pushes_right() {
     let fx = Fixture::new(Visibility::Public);
     let oid = fx.commit_on("left", "left.txt", "left\n");
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "synced");
     assert_eq!(report.pushed.len(), 1);
     assert!(report.conflicts.is_empty());
@@ -252,7 +265,11 @@ async fn left_ahead_pushes_right() {
 async fn right_ahead_pushes_left() {
     let fx = Fixture::new(Visibility::Public);
     let oid = fx.commit_on("right", "right.txt", "right\n");
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "synced");
     assert_eq!(report.pushed.len(), 1);
     assert_eq!(
@@ -268,7 +285,11 @@ async fn diverged_records_conflict_without_push() {
     let right_oid = fx.commit_on("right", "right.txt", "right\n");
     // right_work was cloned before the left commit; make sure its push did not include left
     assert_ne!(left_oid, right_oid);
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "conflict");
     assert!(report.pushed.is_empty());
     assert_eq!(report.conflicts.len(), 1);
@@ -290,7 +311,11 @@ async fn diverged_records_conflict_without_push() {
     assert!(open[0].reason.contains(&left_oid));
     assert!(open[0].reason.contains(&right_oid));
     // second sync updates the same open conflict instead of duplicating it
-    let again = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let again = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(again.status, "conflict");
     let open_again = fx
         .service
@@ -315,7 +340,13 @@ async fn dry_run_does_not_push_or_write() {
     let repo = fx.repo();
     assert_eq!(repo.status, "pending");
     assert!(repo.last_sync_at.is_none());
-    assert!(fx.service.store.list_conflicts(Some(&fx.repo_id), false).unwrap().is_empty());
+    assert!(
+        fx.service
+            .store
+            .list_conflicts(Some(&fx.repo_id), false)
+            .unwrap()
+            .is_empty()
+    );
     assert!(
         fx.service
             .store
@@ -335,7 +366,11 @@ async fn new_branch_replicates() {
     let oid = git(Some(&fx.left_work), &["rev-parse", "HEAD"]);
     git(Some(&fx.left_work), &["push", "-q", "origin", "feature"]);
     assert!(remote_oid(&fx.right_bare, "refs/heads/feature").is_none());
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "synced");
     assert_eq!(
         remote_oid(&fx.right_bare, "refs/heads/feature").as_deref(),
@@ -350,14 +385,13 @@ async fn tag_create_syncs() {
     git(Some(&fx.left_work), &["push", "-q", "origin", "v1"]);
     let oid = remote_oid(&fx.left_bare, "refs/tags/v1").expect("left tag");
     assert!(remote_oid(&fx.right_bare, "refs/tags/v1").is_none());
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "synced");
-    assert!(
-        report
-            .pushed
-            .iter()
-            .any(|entry| entry.contains("v1"))
-    );
+    assert!(report.pushed.iter().any(|entry| entry.contains("v1")));
     assert_eq!(
         remote_oid(&fx.right_bare, "refs/tags/v1").as_deref(),
         Some(oid.as_str())
@@ -374,7 +408,11 @@ async fn modified_tag_conflicts() {
     let left_tag = remote_oid(&fx.left_bare, "refs/tags/v1");
     let right_tag = remote_oid(&fx.right_bare, "refs/tags/v1");
     assert_ne!(left_tag, right_tag);
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "conflict");
     assert!(report.pushed.is_empty());
     assert!(
@@ -390,11 +428,22 @@ async fn modified_tag_conflicts() {
 #[tokio::test]
 async fn deleted_branch_is_not_auto_deleted() {
     let fx = Fixture::new(Visibility::Public);
-    let initial = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let initial = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(initial.status, "synced");
     let main_oid = remote_oid(&fx.left_bare, "refs/heads/main").unwrap();
-    git(Some(&fx.left_bare), &["update-ref", "-d", "refs/heads/main"]);
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    git(
+        Some(&fx.left_bare),
+        &["update-ref", "-d", "refs/heads/main"],
+    );
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "conflict");
     assert!(report.pushed.is_empty());
     assert!(!report.conflicts.is_empty());
@@ -409,8 +458,12 @@ async fn deleted_branch_is_not_auto_deleted() {
 async fn resolve_conflicts_force_with_lease_left_and_right() {
     let fx = Fixture::new(Visibility::Public);
     let left_oid = fx.commit_on("left", "left.txt", "left\n");
-    let right_oid = fx.commit_on("right", "right.txt", "right\n");
-    let conflict = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let _right_oid = fx.commit_on("right", "right.txt", "right\n");
+    let conflict = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(conflict.status, "conflict");
     let resolved = fx
         .service
@@ -434,7 +487,11 @@ async fn resolve_conflicts_force_with_lease_left_and_right() {
     let fx2 = Fixture::new(Visibility::Public);
     let left2 = fx2.commit_on("left", "left.txt", "left\n");
     let right2 = fx2.commit_on("right", "right.txt", "right\n");
-    let conflict2 = fx2.service.sync_repository(&fx2.repo_id, false).await.unwrap();
+    let conflict2 = fx2
+        .service
+        .sync_repository(&fx2.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(conflict2.status, "conflict");
     let resolved2 = fx2
         .service
@@ -461,10 +518,17 @@ async fn private_repo_never_pushes_to_public_remote() {
         .unwrap()
         .clone();
     right_remote.private = false;
-    fx.service.store.upsert_remote(&fx.repo_id, &right_remote).unwrap();
+    fx.service
+        .store
+        .upsert_remote(&fx.repo_id, &right_remote)
+        .unwrap();
     let oid = fx.commit_on("left", "left.txt", "left\n");
     let before = remote_oid(&fx.right_bare, "refs/heads/main");
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "conflict");
     assert!(report.pushed.is_empty());
     assert!(
@@ -480,7 +544,10 @@ async fn private_repo_never_pushes_to_public_remote() {
 #[tokio::test]
 async fn missing_remote_is_reported_without_error() {
     let fx = Fixture::new(Visibility::Public);
-    fx.service.store.delete_remote(&fx.repo_id, "right-account").unwrap();
+    fx.service
+        .store
+        .delete_remote(&fx.repo_id, "right-account")
+        .unwrap();
     fx.service.store.delete_account("right-account").unwrap();
     let mut policy = fx.repo().policy;
     policy.auto_create = false;
@@ -488,7 +555,11 @@ async fn missing_remote_is_reported_without_error() {
         .store
         .update_repository_policy(&fx.repo_id, &policy)
         .unwrap();
-    let report = fx.service.sync_repository(&fx.repo_id, false).await.unwrap();
+    let report = fx
+        .service
+        .sync_repository(&fx.repo_id, false)
+        .await
+        .unwrap();
     assert_eq!(report.status, "missing_remote");
     assert_eq!(fx.repo().status, "missing_remote");
 }
@@ -585,10 +656,9 @@ async fn ipc_roundtrip_pause_resume_shutdown() {
         .unwrap();
     assert_eq!(resumed["ok"], true);
     assert!(!fx.service.paused());
-    let shutdown_reply =
-        relay_daemon::ipc::call(&socket, "daemon.shutdown", serde_json::json!({}))
-            .await
-            .unwrap();
+    let shutdown_reply = relay_daemon::ipc::call(&socket, "daemon.shutdown", serde_json::json!({}))
+        .await
+        .unwrap();
     assert_eq!(shutdown_reply["ok"], true);
     tokio::time::timeout(Duration::from_secs(5), handle)
         .await

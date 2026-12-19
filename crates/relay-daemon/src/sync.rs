@@ -3,8 +3,8 @@ use relay_core::engine::plan_three_way;
 use relay_core::error::Result;
 use relay_core::ports::{CreateRepositoryRequest, ProviderError};
 use relay_core::{
-    new_id, now_unix, Conflict, ProviderKind, RefKind, RefRelation, RefSnapshot, RemoteRepository,
-    Repository, RitlayError, SyncAction, SyncMode, Visibility,
+    Conflict, ProviderKind, RefKind, RefRelation, RefSnapshot, RemoteRepository, Repository,
+    RitlayError, SyncAction, SyncMode, Visibility, new_id, now_unix,
 };
 use relay_git::GitError;
 use serde::{Deserialize, Serialize};
@@ -143,9 +143,7 @@ pub(crate) fn job_account_id(job: &relay_core::Job) -> Option<String> {
 
 impl Service {
     pub(crate) fn cache_dir_for(&self, repository_id: &str) -> PathBuf {
-        self.paths
-            .cache_dir()
-            .join(format!("{repository_id}.git"))
+        self.paths.cache_dir().join(format!("{repository_id}.git"))
     }
 
     pub(crate) async fn ensure_bare_cache(&self, repository_id: &str) -> Result<PathBuf> {
@@ -558,8 +556,7 @@ impl Service {
                             "oid": source_oid,
                         })
                         .to_string();
-                        self.store
-                            .record_event("push", Some(&repo.id), &payload)?;
+                        self.store.record_event("push", Some(&repo.id), &payload)?;
                         pushed.push(label);
                     }
                 }
@@ -569,11 +566,7 @@ impl Service {
         let (status, detail) = if !conflicts.is_empty() {
             (
                 "conflict".to_string(),
-                format!(
-                    "{} conflict(s): {}",
-                    conflicts.len(),
-                    conflicts.join("; ")
-                ),
+                format!("{} conflict(s): {}", conflicts.len(), conflicts.join("; ")),
             )
         } else if dry_run {
             if would_push {
@@ -582,7 +575,10 @@ impl Service {
                     format!("dry-run: {} change(s) planned", planned.len()),
                 )
             } else {
-                ("synced".to_string(), "dry-run: no changes planned".to_string())
+                (
+                    "synced".to_string(),
+                    "dry-run: no changes planned".to_string(),
+                )
             }
         } else if pushed.is_empty() {
             ("synced".to_string(), "already in sync".to_string())
@@ -612,11 +608,13 @@ impl Service {
     ) -> Result<Option<RemoteRepository>> {
         let mut seen = HashSet::new();
         let mut candidates = Vec::new();
-        for account in self.config.accounts.iter().cloned().chain(
-            self.store
-                .list_accounts()?
-                .into_iter(),
-        ) {
+        for account in self
+            .config
+            .accounts
+            .iter()
+            .cloned()
+            .chain(self.store.list_accounts()?.into_iter())
+        {
             if account.id == existing.account_id || !seen.insert(account.id.clone()) {
                 continue;
             }
@@ -923,11 +921,7 @@ fn candidate_key(
         | (ProviderKind::Tangled, ProviderKind::GitHub) => 0,
         _ => 1,
     };
-    (
-        if in_group { 0 } else { 1 },
-        preferred,
-        account.id.clone(),
-    )
+    (if in_group { 0 } else { 1 }, preferred, account.id.clone())
 }
 
 fn parse_strategy(
@@ -965,4 +959,3 @@ fn parse_strategy(
         ))),
     }
 }
-

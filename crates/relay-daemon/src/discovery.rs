@@ -1,9 +1,7 @@
 use crate::service::Service;
 use relay_core::config::SyncGroup;
 use relay_core::error::Result;
-use relay_core::{
-    Account, Config, ConflictPolicy, RitlayError, SyncMode, SyncPolicy, Visibility,
-};
+use relay_core::{Account, Config, ConflictPolicy, RitlayError, SyncMode, SyncPolicy, Visibility};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -16,11 +14,7 @@ pub struct DiscoveryReport {
     pub detail: String,
 }
 
-pub(crate) fn policy_for_account(
-    config: &Config,
-    account_id: &str,
-    names: &[&str],
-) -> SyncPolicy {
+pub(crate) fn policy_for_account(config: &Config, account_id: &str, names: &[&str]) -> SyncPolicy {
     let group = config
         .sync_groups
         .iter()
@@ -87,9 +81,9 @@ impl Service {
                 remote.account_id = account.id.clone();
                 remote.provider = account.provider;
                 discovered += 1;
-                if let Some(existing) =
-                    self.store
-                        .find_repository_by_remote(&account.id, &remote.external_id)?
+                if let Some(existing) = self
+                    .store
+                    .find_repository_by_remote(&account.id, &remote.external_id)?
                 {
                     self.store.upsert_remote(&existing.id, &remote)?;
                     continue;
