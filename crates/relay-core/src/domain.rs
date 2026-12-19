@@ -16,7 +16,7 @@ pub fn now_unix() -> i64 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "lowercase")]
 pub enum ProviderKind {
     GitHub,
     Tangled,
@@ -102,12 +102,20 @@ pub struct Account {
     pub credential_ref: Option<String>,
 }
 
+pub const LOCAL_ONLY_CREDENTIAL: &str = "local-only";
+
 impl Account {
     pub fn owner(&self) -> &str {
         self.namespace
             .as_deref()
             .or(self.handle.as_deref())
             .unwrap_or("")
+    }
+
+    /// Synthetic accounts created by `repo register` use only local git remote URLs;
+    /// provider API discovery/tests must skip them rather than demand a token.
+    pub fn is_local_only(&self) -> bool {
+        self.credential_ref.as_deref() == Some(LOCAL_ONLY_CREDENTIAL)
     }
 }
 
