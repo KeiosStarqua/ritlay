@@ -10,8 +10,9 @@ the local working tree of a synced repo is never touched.
   locally and fails because the local `cc` wrapper is missing `cc1`. Use
   `justrust remote build` for release artifacts and `justrust test --workspace` /
   `just check` for verification.
-- Last verified: `justrust test --workspace` → 59 tests passed (unit + local bare-repo
-  sync tests + CLI init/account/daemon lifecycle integration test).
+- Last verified: `justrust test --workspace` → 64 tests passed (unit + local bare-repo
+  sync tests + CLI init/account/daemon lifecycle and local-repo register integration
+  tests).
 - `just install` builds the release binary and runs
   `home-manager switch --flake ~/.config/home-manager#keios -b backup`. Home Manager owns
   the `ritlay` command via a wrapper in
@@ -22,6 +23,16 @@ the local working tree of a synced repo is never touched.
 
 ## Using it on a repo
 
+- Easiest path (no provider tokens/accounts required): `ritlay repo register <path>`
+  reads the local repo's `remote.*.url` and `remote.*.pushurl` with `git config`, maps
+  each URL to GitHub/Tangled/Generic, creates synthetic `local-<provider>` accounts
+  (`credential_ref = "local-only"`) when needed, and stores the original URLs so
+  `git fetch`/`git push` reuse existing SSH/credential-helper auth. A fetch URL on GitHub
+  plus a `pushurl` on Tangled (e.g. kirector's `origin`) becomes two provider remotes.
+  New registered repos set `auto_create = false`; one remote per provider; local path is
+  not stored; unpushed local commits stay invisible.
+- Synthetic `local-only` accounts are skipped by discovery seeding, `discover_account`
+  and `account test`; configured accounts can still drive API discovery.
 - Provider discovery uses GitHub REST / Tangled SDK, not local `.git/config`; local
   repos are only synced after committing and pushing to one provider (or linking remotes).
 - A repo whose local `git push` has a separate `pushurl` (e.g. fetch GitHub, push

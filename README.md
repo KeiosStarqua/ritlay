@@ -53,6 +53,37 @@ ritlay daemon stop
 Every `--json` command writes one JSON document to stdout (logs/errors go to stderr).
 `sync --json` always returns an array, even for a single repository.
 
+### Register a local repo (no provider tokens)
+
+If you already have a checkout with git remotes (SSH agent / git credential helper does
+the auth), register it directly instead of running account discovery:
+
+```sh
+ritlay init
+ritlay repo register ~/repos/mein/kirector
+ritlay repo register . --json
+ritlay sync kirector --dry-run
+ritlay sync kirector
+ritlay daemon start
+```
+
+`repo register` reads `git config --local` `remote.*.url` and `remote.*.pushurl`:
+
+- It creates or updates the logical repository and one remote per provider found
+  (GitHub, Tangled, or Generic for other hosts). A fetch URL on GitHub plus a `pushurl`
+  on Tangled counts as two provider remotes, so both directions work immediately.
+- URLs are passed to `git fetch`/`git push` as-is; existing SSH keys or credential helpers
+  are used, and no `GITHUB_TOKEN`/Tangled app password is required. Embedded credentials
+  in URLs are rejected.
+- If no configured account matches a provider/namespace, a synthetic `local-<provider>`
+  account (`credential_ref = "local-only"`) is created in SQLite. Provider discovery and
+  `account test` skip these accounts; `account add` can still be used for API discovery.
+- Newly registered repos default to `auto_create = false`; set remotes yourself with
+  `git remote add` (or `origin` + `pushurl`). One remote per provider per repo is
+  supported. The local checkout path is only read at registration time and is not stored
+  or synced; the working tree is never touched. Local unpushed commits are invisible
+  until pushed to a remote.
+
 ## Configuration
 
 Default path: `$XDG_CONFIG_HOME/ritlay/config.toml` (or `~/.config/ritlay/config.toml`).
