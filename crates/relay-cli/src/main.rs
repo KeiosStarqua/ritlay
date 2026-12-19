@@ -15,6 +15,8 @@ use std::process::Stdio;
 use std::str::FromStr;
 use std::time::Duration;
 
+mod local;
+
 #[derive(Parser)]
 #[command(
     name = "ritlay",
@@ -133,6 +135,15 @@ enum RepoCmd {
         name: String,
         #[arg(long)]
         provider: String,
+    },
+    /// Register an existing local git checkout by reading its remotes (no provider token needed).
+    Register {
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -420,27 +431,37 @@ async fn cmd_account_test(ctx: &Ctx, id: Option<String>, json: bool) -> Result<(
     let mut failed = false;
 
     for account in selected {
-        let result = match provider_for_account(&account, timeout) {
-            Ok(provider) => match provider.authenticate().await {
-                Ok(identity) => json!({
-                    "account": account.id,
-                    "provider": account.provider.to_string(),
-                    "ok": true,
-                    "identity": identity,
-                }),
+        let result = if account.is_local_only() {
+            json!({
+                "account": account.id,
+                "provider": account.provider.to_string(),
+                "ok": true,
+                "identity": account,
+                "detail": "local registration account (no provider API/token needed)",
+            })
+        } else {
+            match provider_for_account(&account, timeout) {
+                Ok(provider) => match provider.authenticate().await {
+                    Ok(identity) => json!({
+                        "account": account.id,
+                        "provider": account.provider.to_string(),
+                        "ok": true,
+                        "identity": identity,
+                    }),
+                    Err(err) => json!({
+                        "account": account.id,
+                        "provider": account.provider.to_string(),
+                        "ok": false,
+                        "error": err.to_string(),
+                    }),
+                },
                 Err(err) => json!({
                     "account": account.id,
                     "provider": account.provider.to_string(),
                     "ok": false,
                     "error": err.to_string(),
                 }),
-            },
-            Err(err) => json!({
-                "account": account.id,
-                "provider": account.provider.to_string(),
-                "ok": false,
-                "error": err.to_string(),
-            }),
+            }
         };
         if result.get("ok").and_then(Value::as_bool) != Some(true) {
             failed = true;
@@ -721,6 +742,39 @@ fn cmd_repo(ctx: &Ctx, command: RepoCmd) -> Result<()> {
                 account_ids.len(),
                 repo.name
             );
+            Ok(())
+        }
+        RepoCmd::Register { path, name, json } => {
+            let config = ctx.require_config()?;
+            let store = ctx.store()?;
+            let accounts = merged_accounts(&store, &config)?;
+            let report =
+                local::register_local_repo(&store, &config, &accounts, &path, name.as_deref())?;
+            if json {
+                emit_json(&report)?;
+            } else {
+                println!(
+                    "registered {} ({}) from {}",
+                    report.name,
+                    if report.created { "new" } else { "existing" },
+                    report.path
+                );
+                for remote in &report.remotes {
+                    println!(
+                        "  {} [{}] {}/{} fetch={} push={}",
+                        remote.account_id,
+                        remote.provider,
+                        remote.namespace,
+                        remote.name,
+                        redact_url(&remote.clone_url),
+                        redact_url(&remote.push_url)
+                    );
+                }
+                println!(
+                    "next: `ritlay sync {} --dry-run` then `ritlay sync {}`",
+                    report.name, report.name
+                );
+            }
             Ok(())
         }
     }

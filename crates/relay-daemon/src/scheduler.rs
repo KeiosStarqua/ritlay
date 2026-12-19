@@ -261,6 +261,9 @@ pub fn seed_jobs(service: &Service) -> Result<()> {
         .unwrap_or(1800)
         .max(1);
     for account in service.store.list_accounts()? {
+        if account.is_local_only() {
+            continue;
+        }
         if service
             .store
             .has_active_job(JobKind::Discover, None, Some(&account.id))?

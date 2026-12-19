@@ -65,6 +65,16 @@ impl Service {
             )));
         };
 
+        if account.is_local_only() {
+            return Ok(DiscoveryReport {
+                account: account.id,
+                discovered: 0,
+                created: 0,
+                linked: 0,
+                detail: "local registration account (provider discovery skipped)".to_string(),
+            });
+        }
+
         let timeout = Duration::from_secs(self.config.network.operation_timeout_secs.max(1));
         let provider = relay_providers::provider_for_account(&account, timeout)?;
         let mut cursor = self
