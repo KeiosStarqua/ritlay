@@ -1,3 +1,4 @@
+use crate::ports::ProviderError;
 use thiserror::Error;
 
 #[derive(Debug, Error)]

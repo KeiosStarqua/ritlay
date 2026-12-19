@@ -6,4 +6,5 @@ pub mod ports;
 
 pub use config::{Config, Paths};
 pub use domain::*;
-pub use error::{ProviderError, RitlayError};
+pub use error::RitlayError;
+pub use ports::ProviderError;

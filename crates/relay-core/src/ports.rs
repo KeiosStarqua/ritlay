@@ -83,20 +83,14 @@ pub trait GitProvider: Send + Sync {
         cursor: Option<String>,
     ) -> Result<RepositoryPage, ProviderError>;
 
-    async fn get_repository(
-        &self,
-        external_id: &str,
-    ) -> Result<RemoteRepository, ProviderError>;
+    async fn get_repository(&self, external_id: &str) -> Result<RemoteRepository, ProviderError>;
 
     async fn create_repository(
         &self,
         request: CreateRepositoryRequest,
     ) -> Result<RemoteRepository, ProviderError>;
 
-    async fn get_remote_urls(
-        &self,
-        external_id: &str,
-    ) -> Result<(String, String), ProviderError>;
+    async fn get_remote_urls(&self, external_id: &str) -> Result<(String, String), ProviderError>;
 }
 
 /// Resolve a credential without storing secrets in config or SQLite.
