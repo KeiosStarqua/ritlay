@@ -2647,6 +2647,7 @@ dependencies = [
  "relay-store",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -2658,7 +2659,6 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "serde",
- "serde_json",
  "tempfile",
  "thiserror",
  "toml",
@@ -2710,7 +2710,6 @@ version = "0.1.0"
 dependencies = [
  "relay-core",
  "rusqlite",
- "serde_json",
  "tempfile",
 ]
 
