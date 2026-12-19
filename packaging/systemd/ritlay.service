@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/ritlay daemon run
+ExecStart=%h/.nix-profile/bin/ritlay daemon run
 Restart=on-failure
 RestartSec=5
 Nice=10

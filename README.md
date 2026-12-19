@@ -6,13 +6,21 @@ Local-first Git synchronization between multiple Git providers from one machine.
 
 > Status: v0.1 MVP. Linux-focused. No TUI (CLI only).
 
-## Build
+## Build and install (this machine)
 
 ```sh
-# preferred on this machine (remote/hosted build)
-justrust build --release
+just build   # release build on the remote compile machine via justrust
+just test    # workspace tests
+just install # build + activate the Home Manager-managed `ritlay` wrapper
+```
 
-# standard Cargo, elsewhere
+`just install` only refreshes Home Manager (`~/.config/home-manager`), which
+owns the `ritlay` command on `PATH` and execs
+`~/repos/mein/ritlay/target/release/ritlay` (override with `RITLAY_BIN`).
+
+Elsewhere, with Cargo:
+
+```sh
 cargo build --release
 ```
 
@@ -101,8 +109,9 @@ A repository policy (`ritlay policy set`) controls `mode` (`bidirectional`,
 
 ## Systemd user service
 
-Install the binary at `~/.local/bin/ritlay` and copy
-`packaging/systemd/ritlay.service` to `~/.config/systemd/user/`, then:
+`ritlay` is installed by Home Manager (`just install` from the ritlay repo). To run the
+daemon automatically at login, copy `packaging/systemd/ritlay.service` to
+`~/.config/systemd/user/`, then:
 
 ```sh
 systemctl --user daemon-reload
