@@ -74,7 +74,14 @@ ritlay daemon start
   on Tangled counts as two provider remotes, so both directions work immediately.
 - URLs are passed to `git fetch`/`git push` as-is; existing SSH keys or credential helpers
   are used, and no `GITHUB_TOKEN`/Tangled app password is required. Embedded credentials
-  in URLs are rejected.
+  in URLs are rejected. Sync runs in bare cache checkouts, so credential helpers must be
+  configured user-globally (or via SSH), not only inside the original checkout.
+- If several local remotes map to the same provider repository (for example an
+  `origin` with a Tangled `pushurl` plus a separate `tangled` remote), duplicates
+  are ignored and one remote per provider is stored. Remotes whose URL is a local
+  path or `file://` are skipped; if no provider remote remains, registration fails.
+- Remotes that map to different repositories on the same provider (for example an
+  upstream `origin` and a fork) are still rejected as ambiguous.
 - If no configured account matches a provider/namespace, a synthetic `local-<provider>`
   account (`credential_ref = "local-only"`) is created in SQLite. Provider discovery and
   `account test` skip these accounts; `account add` can still be used for API discovery.

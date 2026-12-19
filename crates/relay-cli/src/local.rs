@@ -270,11 +270,25 @@ fn parse_remote_url(url: &str, fallback_name: &str) -> Result<ParsedRemoteUrl> {
     })
 }
 
+fn is_local_git_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    trimmed.starts_with("file://")
+        || trimmed.starts_with('/')
+        || trimmed.starts_with("./")
+        || trimmed.starts_with("../")
+        || trimmed.starts_with("~/")
+}
+
 fn add_spec(specs: &mut Vec<RemoteSpec>, spec: RemoteSpec) -> Result<()> {
     if let Some(existing) = specs
         .iter()
         .find(|existing| existing.provider == spec.provider)
     {
+        if existing.namespace.eq_ignore_ascii_case(&spec.namespace)
+            && existing.name.eq_ignore_ascii_case(&spec.name)
+        {
+            return Ok(());
+        }
         bail!(
             "local remotes {} and {} both map to provider {}; ritlay supports one remote per provider per repository (set a pushurl on one remote or use two providers)",
             existing.local_remote,
@@ -363,10 +377,14 @@ pub fn register_local_repo(
 
     let mut specs: Vec<RemoteSpec> = Vec::new();
     for local_remote in &info.remotes {
+        if is_local_git_url(&local_remote.fetch_url) {
+            continue;
+        }
         let fetch = parse_remote_url(&local_remote.fetch_url, &name)?;
         let push_url = local_remote
             .push_url
             .clone()
+            .filter(|url| !is_local_git_url(url))
             .unwrap_or_else(|| local_remote.fetch_url.clone());
         let push = parse_remote_url(&push_url, &name)?;
         if fetch.provider == push.provider {
@@ -414,6 +432,13 @@ pub fn register_local_repo(
                 },
             )?;
         }
+    }
+
+    if specs.is_empty() {
+        bail!(
+            "local repository {} has no supported provider remotes; local path/file remotes are skipped",
+            info.path
+        );
     }
 
     let mut accounts_vec = accounts.to_vec();
@@ -568,6 +593,33 @@ mod tests {
         let err = parse_remote_url("https://user:token@github.com/a/b.git", "x").unwrap_err();
         assert!(err.to_string().contains("embeds credentials"));
         assert!(parse_remote_url("not a url", "x").is_err());
+    }
+
+    #[test]
+    fn ignores_duplicate_provider_repository_and_local_remotes() {
+        let mut specs = Vec::new();
+        let origin = RemoteSpec {
+            provider: ProviderKind::Tangled,
+            namespace: "alice.tngl.sh".into(),
+            name: "tool".into(),
+            clone_url: "https://knot1.tangled.sh/alice.tngl.sh/tool".into(),
+            push_url: "https://knot1.tangled.sh/alice.tngl.sh/tool".into(),
+            local_remote: "origin".into(),
+        };
+        add_spec(&mut specs, origin.clone()).unwrap();
+        add_spec(
+            &mut specs,
+            RemoteSpec {
+                local_remote: "tangled".into(),
+                ..origin
+            },
+        )
+        .unwrap();
+        assert_eq!(specs.len(), 1);
+        assert!(is_local_git_url("/tmp/local.git"));
+        assert!(is_local_git_url("../local.git"));
+        assert!(is_local_git_url("file:///tmp/local.git"));
+        assert!(!is_local_git_url("git@github.com:a/b.git"));
     }
 
     #[test]

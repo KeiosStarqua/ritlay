@@ -31,6 +31,15 @@ the local working tree of a synced repo is never touched.
   plus a `pushurl` on Tangled (e.g. kirector's `origin`) becomes two provider remotes.
   New registered repos set `auto_create = false`; one remote per provider; local path is
   not stored; unpushed local commits stay invisible.
+- Duplicate local remotes for the same provider repository (e.g. `origin` with a
+  Tangled `pushurl` plus a separate `tangled` remote) are deduplicated; local
+  path/`file://` remotes are skipped. Different repositories on the same provider
+  (upstream + fork) are still rejected as ambiguous.
+- Ritlay sync runs `git fetch`/`git push` in bare cache checkouts, not in the user's
+  working checkout, so per-repo `credential.*.helper` entries (including
+  `tangled auth setup-git`) are NOT used. Configure credential helpers user-global:
+  `credential.https://knot1.tangled.sh.helper = !tangled git credential` (and
+  `https://tangled.org`), GitHub HTTPS via `gh auth git-credential` (`pkgs.gh`).
 - Synthetic `local-only` accounts are skipped by discovery seeding, `discover_account`
   and `account test`; configured accounts can still drive API discovery.
 - Provider discovery uses GitHub REST / Tangled SDK, not local `.git/config`; local

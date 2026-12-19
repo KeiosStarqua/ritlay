@@ -115,6 +115,12 @@ fn registers_local_repo_from_fetch_and_pushurl_without_tokens() {
         "origin",
         "https://knot1.tangled.sh/taquangkhoi.tngl.sh/kirector",
     ]);
+    git(&[
+        "remote",
+        "add",
+        "tangled",
+        "https://knot1.tangled.sh/taquangkhoi.tngl.sh/kirector",
+    ]);
 
     let out = run(bin, root, &["init", "--json"]);
     assert!(
