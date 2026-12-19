@@ -1,0 +1,20 @@
+[Unit]
+Description=ritlay multi-provider Git sync daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/ritlay daemon run
+Restart=on-failure
+RestartSec=5
+Nice=10
+CPUWeight=50
+IOWeight=50
+MemoryHigh=512M
+MemoryMax=1G
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target
