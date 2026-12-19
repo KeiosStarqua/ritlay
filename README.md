@@ -1,10 +1,38 @@
+<div align="center">
+
+<br />
+
 # ritlay
 
-**Your repositories. Any provider. Always in sync.**
+### One machine. Multiple Git providers. Your code, in sync.
 
-ritlay is a lightweight, local-first Git repository synchronization engine written in Rust. It keeps repositories synchronized across independent Git hosting platforms without requiring dedicated servers, cloud infrastructure, or per-repository CI/CD workflows.
+A lightweight, local-first Git synchronization engine built in Rust.  
+Mirror repositories across independent hosting platforms, directly from your machine.
 
-Run it on your personal computer, connect your Git hosting accounts, and let ritlay handle the rest.
+<br />
+
+![Rust](https://img.shields.io/badge/Rust-2024-CE422B?style=flat-square&logo=rust&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)
+![Status](https://img.shields.io/badge/Status-In_Development-D97706?style=flat-square)
+![Platform](https://img.shields.io/badge/Platform-Linux-24292F?style=flat-square&logo=linux&logoColor=white)
+
+<br />
+
+**Local-first** · **Bidirectional** · **Provider-independent** · **Serverless operation**
+
+<br />
+
+[Overview](#overview) ·
+[Architecture](#architecture) ·
+[Quick Start](#quick-start) ·
+[Configuration](#configuration) ·
+[Roadmap](#roadmap)
+
+<br />
+
+</div>
+
+---
 
 > **Development status:** ritlay is currently in early development. The features and interfaces described below represent the intended architecture and may change before the first stable release.
 
